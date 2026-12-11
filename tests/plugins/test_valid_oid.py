@@ -931,3 +931,39 @@ class CheckValidOIDTestCase(PluginTestCase):
             ),
             results[0].message,
         )
+
+    def test_script_name__product_gitlab_ok(self):
+        path = Path("some/file.nasl")
+        content = (
+            '  script_oid("1.3.6.1.4.1.25623.1.2.4.2026.0595");\n'
+            '  script_name("GitLab Security Advisory");\n'
+            '  script_family("General");'
+        )
+        fake_context = self.create_file_plugin_context(nasl_file=path, file_content=content)
+        plugin = CheckValidOID(fake_context)
+
+        results = list(plugin.run())
+
+        self.assertEqual(len(results), 0)
+
+    def test_script_name__product_gitlab(self):
+        path = Path("some/file.nasl")
+        content = (
+            '  script_oid("1.3.6.1.4.1.25623.1.2.4.2026.0595");\n'
+            '  script_name("Fortinet Security Advisory");\n'
+            '  script_family("General");'
+        )
+        fake_context = self.create_file_plugin_context(nasl_file=path, file_content=content)
+        plugin = CheckValidOID(fake_context)
+
+        results = list(plugin.run())
+
+        self.assertEqual(len(results), 1)
+        self.assertIsInstance(results[0], LinterError)
+        self.assertEqual(
+            (
+                "script_oid() is using an OID that is reserved for 'GitLab' "
+                "(1.3.6.1.4.1.25623.1.2.4.2026.0595)"
+            ),
+            results[0].message,
+        )
