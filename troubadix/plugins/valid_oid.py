@@ -383,6 +383,30 @@ class CheckValidOID(FileContentPlugin):
 
                 return
 
+            # Fixed OID-scheme for GitLab OIDs
+            if "1.3.6.1.4.1.25623.1.2.4." in oid:
+                if not name.startswith("GitLab"):
+                    yield LinterError(
+                        f"script_oid() {is_using_reserved} 'GitLab' ({str(oid)})",
+                        file=nasl_file,
+                        plugin=self.name,
+                    )
+                    return
+
+                gitlab_sa_match = re.search(
+                    r"^1\.3\.6\.1\.4\.1\.25623\.1\.2\.4\.[0-9]{4}\.[0-9]+",
+                    oid,
+                )
+                if not gitlab_sa_match:
+                    yield LinterError(
+                        f"script_oid() {invalid_oid} '{str(oid)}' "
+                        "(GitLab pattern: 1.3.6.1.4.1.25623.1.2.4.[ADVISORY_YEAR].[ADVISORY_ID]",
+                        file=nasl_file,
+                        plugin=self.name,
+                    )
+                    return
+
+                return
         # Fixed OID-scheme for Windows OIDs
         if "1.3.6.1.4.1.25623.1.3." in oid:
             if family_match.group("value") != f"Windows {family_template}":
